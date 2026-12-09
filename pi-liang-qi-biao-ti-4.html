@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>批量起标题</title>
+    <style>
+      :root {
+        --bg: #eef0f3;
+        --panel: #ffffff;
+        --panel-2: #f6f7f9;
+        --ink: #17191d;
+        --ink-2: #5b6068;
+        --line: #dde0e6;
+        --accent: #e63e21;
+        --accent-ink: #ffffff;
+        --accent-soft: #fdeee9;
+        --chip-on: #17191d;
+        --chip-on-ink: #ffffff;
+        --mark-bg: #ffe08a;
+        --mark-ink: #17191d;
+        --ok: #1d8a4e;
+        --warn: #c22e1c;
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101215;
+          --panel: #1a1c20;
+          --panel-2: #22252b;
+          --ink: #f0f1f3;
+          --ink-2: #a4aab4;
+          --line: #31353d;
+          --accent: #ff5a36;
+          --accent-ink: #ffffff;
+          --accent-soft: #3a2019;
+          --chip-on: #f0f1f3;
+          --chip-on-ink: #17191d;
+          --mark-bg: #8a6d1f;
+          --mark-ink: #fff7dd;
+          --ok: #4cc07a;
+          --warn: #ff7a66;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, select, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      header.intro { margin: 4px 0 14px; }
+      header.intro h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; letter-spacing: .01em; }
+      header.intro p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+
+      /* ---------- 账号条 ---------- */
+      .account-bar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 16px; margin-bottom: 16px;
+      }
+      .account-bar .acct-text { font-size: 14px; line-height: 1.55; color: var(--ink-2); flex: 1 1 260px; }
+      .account-bar .acct-text b { color: var(--ink); }
+      .acct-btn {
+        border: none; background: var(--accent); color: var(--accent-ink);
+        border-radius: 10px; padding: 0 20px; min-height: 2.6rem;
+        font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      }
+      .acct-btn.ghost {
+        background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); font-weight: 400;
+      }
+      .acct-who { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
+      .acct-avatar {
+        width: 38px; height: 38px; border-radius: 50%; flex: none;
+        background: var(--accent-soft); color: var(--accent);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 16px; font-weight: 700; overflow: hidden;
+      }
+      .acct-avatar img { width: 100%; height: 100%; object-fit: cover; }
+      .acct-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .acct-bal { font-size: 13px; color: var(--ink-2); }
+      .acct-bal b { color: var(--ok); font-weight: 700; }
+      .acct-help { width: 100%; font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+      .acct-help summary { cursor: pointer; min-height: 2rem; display: flex; align-items: center; }
+
+      .layout { display: grid; grid-template-columns: 400px 1fr; gap: 16px; align-items: start; }
+      @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+      .col-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px;
+      }
+      .panel h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .panel h2 .hint { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+
+      /* ---------- 认图区 ---------- */
+      .drop {
+        border: 1.5px dashed var(--line); border-radius: 12px;
+        min-height: 132px; padding: 14px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        text-align: center; cursor: pointer; background: var(--panel-2);
+        font-size: 14.5px; line-height: 1.6;
+      }
+      .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .drop.dragging { border-color: var(--accent); background: var(--accent-soft); }
+      .drop .sub { font-size: 12.5px; color: var(--ink-2); }
+      .drop img { max-width: 100%; max-height: 220px; border-radius: 8px; display: block; }
+      .drop img[hidden] { display: none; }
+      .recog-btn {
+        width: 100%; margin-top: 12px;
+        background: var(--chip-on); color: var(--chip-on-ink);
+        border: none; border-radius: 12px; min-height: 3rem;
+        font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: .03em;
+      }
+      .recog-btn:disabled { opacity: .55; cursor: default; }
+      .recog-note { font-size: 12.5px; color: var(--ink-2); line-height: 1.6; margin-top: 9px; }
+      .recog-note.warn { color: var(--warn); }
+      .verdict {
+        margin-top: 12px; background: var(--accent-soft); border-radius: 12px;
+        padding: 12px 14px; font-size: 14px; line-height: 1.7;
+      }
+      .verdict .v-title { font-weight: 700; }
+      .verdict .v-feats { color: var(--ink-2); font-size: 13px; }
+
+      /* ---------- 表单 ---------- */
+      .field { margin-bottom: 16px; }
+      .field:last-child { margin-bottom: 0; }
+      label.lab { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+      label.lab .opt { color: var(--ink-2); font-weight: 400; font-size: 12px; }
+      input[type="text"], textarea, select {
+        width: 100%;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 15px;
+        outline: none;
+      }
+      input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--accent); }
+      textarea { min-height: 64px; resize: vertical; line-height: 1.55; }
+      .field .tip { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
+
+      .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+      .seg button {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        border-radius: 999px;
+        padding: 0 16px;
+        min-height: 2.5rem;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); font-weight: 600;
+      }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 300px; overflow-y: auto; padding: 2px; }
+      .chips button {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 999px;
+        padding: 0 14px;
+        min-height: 2.4rem;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .chips button[aria-pressed="true"] {
+        background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600;
+      }
+      .addrow { display: flex; gap: 8px; margin-top: 10px; }
+      .addrow input { flex: 1; }
+      .addrow button {
+        border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px;
+        padding: 0 16px; cursor: pointer; white-space: nowrap; font-size: 14px;
+      }
+
+      .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+
+      .gen-btn {
+        width: 100%;
+        background: var(--accent);
+        color: var(--accent-ink);
+        border: none;
+        border-radius: 12px;
+        min-height: 3.2rem;
+        font-size: 17px;
+        font-weight: 700;
+        cursor: pointer;
+        letter-spacing: .04em;
+      }
+      .gen-btn:active { transform: translateY(1px); }
+      .err { color: var(--warn); font-size: 13px; margin-top: 10px; min-height: 18px; line-height: 1.5; }
+
+      /* ---------- 结果 ---------- */
+      .res-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+      .res-head h2 { margin: 0; margin-right: auto; }
+      .tool-btn {
+        border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px;
+        padding: 0 14px; min-height: 2.5rem; font-size: 14px; cursor: pointer;
+      }
+      .tool-btn.primary { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); font-weight: 600; }
+      .tool-btn:disabled { opacity: .45; cursor: default; }
+      .coverage { font-size: 13px; color: var(--ink-2); line-height: 1.7; margin: 4px 0 12px; }
+      .coverage b { color: var(--ink); font-weight: 600; }
+      .coverage .miss { color: var(--warn); }
+
+      .empty {
+        border: 1.5px dashed var(--line);
+        border-radius: 12px;
+        padding: 34px 20px;
+        text-align: center;
+        color: var(--ink-2);
+        font-size: 14px;
+        line-height: 1.8;
+      }
+      .empty b { color: var(--ink); }
+
+      ol.results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+      ol.results li {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: grid;
+        grid-template-columns: 30px 1fr auto;
+        gap: 10px;
+        align-items: start;
+      }
+      .idx {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 13px; color: var(--ink-2);
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 8px; text-align: center; padding: 5px 0; margin-top: 1px;
+      }
+      .ttl { font-size: 15.5px; line-height: 1.65; word-break: break-all; }
+      .ttl mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 0 1px; }
+      .meta { font-size: 12px; color: var(--ink-2); margin-top: 5px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+      .meta .over { color: var(--warn); font-weight: 700; }
+      .copy-btn {
+        border: 1px solid var(--line); background: var(--panel); border-radius: 9px;
+        padding: 0 13px; min-height: 2.4rem; font-size: 13.5px; cursor: pointer; white-space: nowrap;
+      }
+      .copy-btn.done { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 600; }
+      @media (max-width: 480px) {
+        ol.results li { grid-template-columns: 26px 1fr; }
+        .copy-btn { grid-column: 2; justify-self: start; }
+      }
+
+      /* ---------- 登录弹窗 ---------- */
+      .modal-backdrop {
+        position: fixed; inset: 0; z-index: 60;
+        background: rgba(10, 10, 12, .55);
+        display: flex; align-items: center; justify-content: center;
+        padding: 18px;
+      }
+      .modal-backdrop[hidden] { display: none; }
+      .modal {
+        background: var(--panel); color: var(--ink);
+        border-radius: 16px; padding: 22px; width: 100%; max-width: 430px;
+        box-shadow: 0 18px 50px rgba(0,0,0,.35);
+      }
+      .modal h3 { margin: 0 0 10px; font-size: 19px; }
+      .modal-text { font-size: 14px; line-height: 1.7; color: var(--ink-2); margin: 0 0 14px; }
+      .modal-text b { color: var(--ink); }
+      .auth-link-btn {
+        display: flex; align-items: center; justify-content: center;
+        width: 100%; min-height: 3rem; border-radius: 12px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 16px; font-weight: 700; text-decoration: none;
+      }
+      .auth-link-btn[hidden] { display: none; }
+      .user-code {
+        margin-top: 14px; text-align: center; font-size: 14px; color: var(--ink-2);
+      }
+      .user-code b {
+        display: block; margin-top: 4px;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 26px; letter-spacing: .18em; color: var(--ink);
+      }
+      .modal-status { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); margin: 14px 0 0; text-align: center; min-height: 22px; }
+      .modal-status.warn { color: var(--warn); }
+      .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+      .modal-actions button {
+        flex: 1; border: 1px solid var(--line); background: var(--panel-2);
+        border-radius: 10px; min-height: 2.7rem; font-size: 14.5px; cursor: pointer;
+      }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(20px);
+        background: var(--chip-on); color: var(--chip-on-ink);
+        padding: 11px 22px; border-radius: 999px; font-size: 14.5px; font-weight: 600;
+        opacity: 0; pointer-events: none; transition: opacity .22s, transform .22s;
+        z-index: 70; box-shadow: 0 8px 28px rgba(0,0,0,.25);
+        max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>批量起标题</h1>
+        <p>传一张鞋的照片，自动认出鞋款、勾上对口的抖音热搜词，再批量生成关键词密集的商品标题，拿去上架直接用。认图用你自己的 Pollinations 账号额度，免费注册送的 $0.25 就够认几百次。</p>
+      </header>
+
+      <!-- ============ 账号条 ============ -->
+      <div class="account-bar" id="accountBar" aria-label="账号"></div>
+
+      <div class="layout">
+        <div class="col-left">
+          <!-- ============ 认图区 ============ -->
+          <section class="panel" aria-label="传图认鞋">
+            <h2>传图认鞋 <span class="hint">认出鞋款，自动勾上对口的热搜词</span></h2>
+            <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="选择鞋子照片">
+              <img id="previewImg" alt="已选的鞋子照片" hidden />
+              <div id="dropText">点这里选一张鞋的照片<br /><span class="sub">也可以把图片拖进来，或复制图片后按 Ctrl+V 粘贴</span></div>
+            </div>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+            <button type="button" class="recog-btn" id="recogBtn">开始认图</button>
+            <div class="recog-note" id="recogNote">没登录的先点上方「登录」——认图花的是你自己账号的额度，一次约 $0.0004。不传图也能在下面手动选词起标题。</div>
+            <div class="verdict" id="verdict" hidden></div>
+          </section>
+
+          <!-- ============ 填写区 ============ -->
+          <section class="panel" aria-label="填写区">
+            <div class="field">
+              <label class="lab" for="core">产品名（核心词）</label>
+              <input type="text" id="core" placeholder="例如：运动鞋 / 厨房湿巾 / 加绒保暖裤" autocomplete="off" />
+              <div class="tip">标题里最中心的那个词，每条标题都会带上它。</div>
+            </div>
+
+            <div class="field">
+              <label class="lab" for="brand">品牌 / 店铺词 <span class="opt">（没有可不填）</span></label>
+              <input type="text" id="brand" placeholder="例如：回力 / 净尘生" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label class="lab">品类（点一下，卖点词自动换成这一类的）</label>
+              <div class="seg" id="presetSeg" role="group" aria-label="品类">
+                <button type="button" data-preset="hot" aria-pressed="true">抖音热搜</button>
+                <button type="button" data-preset="shoes" aria-pressed="false">男鞋</button>
+                <button type="button" data-preset="clean" aria-pressed="false">家居清洁</button>
+                <button type="button" data-preset="clothes" aria-pressed="false">服装</button>
+                <button type="button" data-preset="general" aria-pressed="false">通用</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="lab">卖点词 <span class="opt">（点选，选得越多标题越丰富）</span></label>
+              <div class="chips" id="chipBank"></div>
+              <div class="addrow">
+                <input type="text" id="customWord" placeholder="自己加词，如：显瘦" autocomplete="off" />
+                <button type="button" id="addWordBtn">添加</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="lab" for="extra">补充关键词 <span class="opt">（想抢的搜索词，用逗号或空格分开）</span></label>
+              <textarea id="extra" placeholder="例如：爸爸鞋，中老年运动鞋，软底不累脚"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="lab" for="audience">人群 / 季节 / 场景词 <span class="opt">（可改）</span></label>
+              <textarea id="audience"></textarea>
+            </div>
+
+            <div class="row2">
+              <div class="field">
+                <label class="lab" for="platform">上架平台</label>
+                <select id="platform">
+                  <option value="60">淘宝 / 天猫（60字内）</option>
+                  <option value="60">拼多多（60字内）</option>
+                  <option value="30">抖音小店（30字内）</option>
+                  <option value="60">京东（60字内）</option>
+                  <option value="999">不限长度</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lab">生成数量</label>
+                <div class="seg" id="countSeg" role="group" aria-label="生成数量">
+                  <button type="button" data-count="10" aria-pressed="false">10 条</button>
+                  <button type="button" data-count="20" aria-pressed="true">20 条</button>
+                  <button type="button" data-count="30" aria-pressed="false">30 条</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="lab">标题风格</label>
+              <div class="seg" id="styleSeg" role="group" aria-label="标题风格">
+                <button type="button" data-style="dense" aria-pressed="true">关键词堆满</button>
+                <button type="button" data-style="readable" aria-pressed="false">顺口好读</button>
+              </div>
+              <div class="tip">「堆满」会把字数尽量填到平台上限，塞更多搜索词；「好读」词少一点，读起来更顺。</div>
+            </div>
+
+            <button type="button" class="gen-btn" id="genBtn">生成标题</button>
+            <div class="err" id="errMsg" role="alert"></div>
+          </section>
+        </div>
+
+        <!-- ============ 结果区 ============ -->
+        <section class="panel" aria-label="生成结果">
+          <div class="res-head">
+            <h2>生成的标题 <span class="hint" id="resCount"></span></h2>
+            <button type="button" class="tool-btn" id="reshuffleBtn" disabled>换一批</button>
+            <button type="button" class="tool-btn" id="downloadBtn" disabled>下载 TXT</button>
+            <button type="button" class="tool-btn primary" id="copyAllBtn" disabled>复制全部</button>
+          </div>
+          <div class="coverage" id="coverage"></div>
+          <div class="empty" id="emptyState">
+            传图认鞋，或者在左边填好产品名、选几个卖点词，点<b>「生成标题」</b>，<br />标题会一批一批出现在这里，点任意一条右边的「复制」就能拿去用。
+          </div>
+          <ol class="results" id="resultList"></ol>
+        </section>
+      </div>
+    </div>
+
+    <!-- ============ 登录弹窗（设备码流程） ============ -->
+    <div class="modal-backdrop" id="loginModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+        <h3 id="loginTitle">登录 Pollinations</h3>
+        <p class="modal-text">点下面的按钮会打开 Pollinations 授权页，用你的 Google 或 GitHub 账号登录并点同意，这个工具就能用<b>你自己账号的额度</b>认图。授权页上可以自己设这次能花的上限和有效期，随时能在你的 Pollinations 后台撤销。</p>
+        <a class="auth-link-btn" id="deviceLink" href="#" target="_blank" rel="noopener" hidden>打开授权页</a>
+        <div class="user-code" id="userCodeBox" hidden>如果页面让你输代码，填这个<b id="userCodeText"></b></div>
+        <p class="modal-status" id="deviceStatus">正在准备授权…</p>
+        <div class="modal-actions">
+          <button type="button" id="deviceCancelBtn">取消</button>
+          <button type="button" id="pkceFallbackBtn" hidden>改用跳转登录</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var PRESETS = {
+          hot: {
+            corePh: "例如：运动鞋 / 雪地靴 / 棉鞋",
+            words: ["鞋", "鞋子", "雪地靴", "阔腿裤专用鞋子", "2026年流行洋气鞋子", "拖鞋", "2026年新款流行鞋子", "2026年新款男士鞋", "靴子", "鞋子男款", "上班鞋子", "男鞋", "勃肯鞋", "棉鞋", "气质鞋子", "鞋垫", "洋气时髦鞋子", "高级鞋子轻奢", "棉拖鞋", "运动鞋", "板鞋", "皮鞋", "男士鞋子", "鞋子男款爆款2026新款", "百搭裙子专用鞋", "长筒靴", "男鞋秋冬款", "冬天保暖鞋", "童鞋", "短靴", "马丁靴", "毛毛鞋", "医护专用加棉拖鞋", "裙子专用鞋子百搭", "冬天鞋子", "保暖鞋", "冬季鞋子", "2026年新款儿童鞋", "儿童鞋子", "老爹鞋", "男士鞋2026新款", "德训鞋", "勃肯鞋加绒", "男童鞋子", "增高鞋垫", "2026年流行款男鞋", "儿童雪地靴", "增高鞋", "乐福鞋", "轻奢男鞋", "雪地棉", "冬季男鞋", "小白鞋", "勃肯鞋男", "男士开车专用鞋", "精致洋气小短靴", "桑坡雪地靴", "登山鞋", "过膝长靴", "粉色雪地靴", "跑鞋", "棉鞋男款冬季", "男生鞋子", "男生潮款鞋子", "儿童鞋", "长靴", "轻奢鞋子", "运动鞋男款", "雪地靴男款", "加绒鞋子", "黑色鞋子", "厚底勃肯鞋", "足弓鞋垫", "儿童棉鞋", "雪地靴儿童", "新款雪地靴", "冬天保暖神器", "单鞋", "拖鞋男", "棉拖", "马丁靴男款", "赤足宽楦鞋", "靴子穿搭", "男鞋轻奢", "鞋子上学穿", "新款儿童鞋子", "板鞋男款", "帆布鞋", "男士棉鞋", "小皮鞋", "2026新款儿童鞋", "篮球鞋", "2026新款男士鞋子", "儿童运动鞋", "小众潮流鞋子", "2026年新款男士运动鞋", "洞洞鞋", "靴", "2026年流行长筒靴", "劳保鞋男鞋", "男鞋子爆款2026新款正牌正品", "鞋垫男士防臭吸汗透气", "高筒靴", "德训鞋男", "男士新款鞋子", "2026年新款拖鞋", "毛毛拖鞋", "厚底雪地靴", "足弓垫", "明星同款网红鞋子", "厚底鞋", "洋气时髦小短靴", "白色靴子", "皮鞋男款爆款2026新款", "lo鞋", "拖鞋男士款2026新款爆款", "男童加绒鞋", "男鞋冬季加绒", "莆田运动鞋", "足球鞋", "瘦瘦靴", "男款鞋子", "鞋子男童", "劳保鞋", "男士皮鞋", "皮鞋男", "男生新款鞋子", "2026年流行靴子长筒", "平底鞋", "新款勃肯鞋", "2026新款儿童鞋子", "面包鞋", "过膝靴", "板鞋男款2026新款爆款", "高级勃肯鞋", "鞋子男款秋冬", "毛拖鞋", "增高鞋男", "男士高级奢侈鞋子", "宝宝鞋子", "黑色靴子", "高级感长筒靴", "跑步鞋", "儿童拖鞋", "儿童新款鞋子", "老钱风必备鞋", "休闲鞋", "布鞋", "拖鞋家居", "猎谷增高鞋", "儿童棉拖鞋", "儿童加绒鞋", "赤足鞋", "拖鞋男士", "男鞋痞帅高级感", "加绒勃肯鞋", "雪地靴厚底", "拖鞋冬季保暖加绒加厚", "星星鞋", "男童鞋", "男鞋冬季", "休闲男鞋", "马毛靴", "轻奢鞋", "冬季雪地靴", "太仓运动鞋2026新款爆款", "灰色雪地靴", "鞋子男款冬季", "五指鞋", "鞋带", "拖鞋男士款冬款", "棉拖鞋男", "拖鞋冬天", "羽毛球鞋", "鞋垫减震缓冲久站不累防臭", "豆豆鞋", "男士雪地靴", "男士运动鞋", "男士棉拖鞋", "雪地靴长筒", "宽楦鞋", "成都平底鞋2026新款爆款", "莆田运动鞋男鞋2026新款爆款", "长筒靴穿搭", "德比鞋", "男款运动鞋", "红色鞋子", "虎头鞋", "鞋子男款爆款2026新款正牌正品", "冬季勃肯鞋", "冬天棉鞋", "冬季棉拖鞋", "婴儿鞋子", "男士鞋子爆款2026新款正牌正品", "男士拖鞋", "加热鞋垫", "出游百搭鞋子"],
+            pre: ["男鞋", "鞋子男款", "运动鞋", "雪地靴", "棉鞋", "板鞋", "冬季男鞋", "男鞋秋冬款", "加绒鞋子", "老爹鞋", "保暖鞋", "休闲男鞋"],
+            audience: "男士，男款，秋冬，冬季，2026新款，爆款，四季，日常"
+          },
+          shoes: {
+            corePh: "例如：运动鞋 / 休闲鞋 / 老爹鞋",
+            words: ["轻便", "透气", "网面", "飞织", "软底", "防滑", "耐磨", "回弹", "增高", "百搭", "休闲", "跑步", "加绒保暖", "防水", "久站不累", "不磨脚", "大码", "情侣款"],
+            audience: "男士，青年，中老年，学生，爸爸，2026新款，春夏，秋冬，四季，通勤，日常，户外"
+          },
+          clean: {
+            corePh: "例如：厨房湿巾 / 油污净喷雾 / 抹布",
+            words: ["去油污", "去重油", "加厚", "加大", "不易破", "一次性", "免洗", "植萃配方", "不伤手", "温和", "大容量", "实惠装", "多用途", "强力去污", "不留痕", "速干"],
+            audience: "厨房，灶台，油烟机，水槽，冰箱，家用，家庭装，懒人，新款，热卖"
+          },
+          clothes: {
+            corePh: "例如：卫衣 / 牛仔裤 / 羽绒服",
+            words: ["加绒", "加厚", "保暖", "显瘦", "宽松", "百搭", "纯棉", "不起球", "不褪色", "高腰", "直筒", "oversize", "情侣款", "大码", "抗皱", "亲肤"],
+            audience: "男士，女士，青年，学生，2026新款，春夏，秋冬，四季，通勤，日常，约会"
+          },
+          general: {
+            corePh: "例如：保温杯 / 收纳盒 / 数据线",
+            words: ["大容量", "便携", "耐用", "加厚", "防摔", "防水", "多功能", "高颜值", "实惠", "升级款", "家用", "宿舍", "旅行", "礼物", "热卖", "性价比"],
+            audience: "家用，办公，学生，宿舍，户外，旅行，2026新款，四季，日常，送礼"
+          }
+        };
+        var HOT_WORDS = PRESETS.hot.words;
+
+        var state = {
+          preset: "hot",
+          selected: new Set(),
+          count: 20,
+          style: "dense",
+          titles: []
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+        var coreEl = $("core"), brandEl = $("brand"), extraEl = $("extra"),
+            audienceEl = $("audience"), chipBank = $("chipBank"),
+            platformEl = $("platform"), errEl = $("errMsg"),
+            listEl = $("resultList"), emptyEl = $("emptyState"),
+            coverageEl = $("coverage"), resCountEl = $("resCount");
+
+        /* ---------- 通用小工具 ---------- */
+        var toastTimer = null;
+        function showToast(msg) {
+          var toast = $("toast");
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2000);
+        }
+        function esc(s) {
+          return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        function charLen(s) { return Array.from(s).length; }
+
+        /* ---------- 品类与词库 ---------- */
+        function renderChips() {
+          chipBank.innerHTML = "";
+          PRESETS[state.preset].words.forEach(function (w) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.textContent = w;
+            b.setAttribute("aria-pressed", state.selected.has(w) ? "true" : "false");
+            b.addEventListener("click", function () {
+              if (state.selected.has(w)) state.selected.delete(w); else state.selected.add(w);
+              b.setAttribute("aria-pressed", state.selected.has(w) ? "true" : "false");
+            });
+            chipBank.appendChild(b);
+          });
+        }
+
+        function applyPreset(key) {
+          state.preset = key;
+          state.selected = new Set(PRESETS[key].pre || PRESETS[key].words.slice(0, 10));
+          coreEl.placeholder = PRESETS[key].corePh;
+          audienceEl.value = PRESETS[key].audience;
+          renderChips();
+          var btns = $("presetSeg").querySelectorAll("button");
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-preset") === key ? "true" : "false");
+          }
+        }
+
+        $("presetSeg").addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (b) applyPreset(b.getAttribute("data-preset"));
+        });
+
+        function addCustomWord() {
+          var v = $("customWord").value.trim();
+          if (!v) return;
+          if (PRESETS[state.preset].words.indexOf(v) === -1) PRESETS[state.preset].words.push(v);
+          state.selected.add(v);
+          $("customWord").value = "";
+          renderChips();
+        }
+        $("addWordBtn").addEventListener("click", addCustomWord);
+        $("customWord").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addCustomWord(); } });
+
+        function segWire(id, attr, cb) {
+          $(id).addEventListener("click", function (e) {
+            var b = e.target.closest("button");
+            if (!b) return;
+            var btns = this.querySelectorAll("button");
+            for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", "false");
+            b.setAttribute("aria-pressed", "true");
+            cb(b.getAttribute(attr));
+          });
+        }
+        segWire("countSeg", "data-count", function (v) { state.count = parseInt(v, 10); });
+        segWire("styleSeg", "data-style", function (v) { state.style = v; });
+
+        /* ---------- 标题生成 ---------- */
+        function splitWords(str) {
+          if (!str) return [];
+          var parts = str.split(/[,，、;；\s]+/), out = [], seen = {};
+          parts.forEach(function (p) {
+            p = p.trim();
+            if (p && !seen[p]) { seen[p] = 1; out.push(p); }
+          });
+          return out;
+        }
+        function shuffle(arr) {
+          var a = arr.slice();
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        function pick(arr, n) { return shuffle(arr).slice(0, n); }
+
+        function buildOne(ctx) {
+          var brand = ctx.brand, core = ctx.core;
+          var aud = pick(ctx.audience, ctx.style === "dense" ? 2 : 1);
+          var feat = pick(ctx.features, ctx.style === "dense" ? 4 : 3);
+          var keys = pick(ctx.keywords, ctx.style === "dense" ? 2 : 1);
+          var used = [];
+          function reg(words) { words.forEach(function (w) { if (used.indexOf(w) === -1) used.push(w); }); }
+
+          var patterns = [
+            function () { reg(aud.concat(feat)); return [].concat(brand ? [brand] : [], aud, [core], feat, keys).join(""); },
+            function () { reg(feat.concat(keys)); return [].concat(brand ? [brand] : [], feat.slice(0, 2), [core], feat.slice(2), keys).join(""); },
+            function () { reg(aud.concat(keys).concat(feat)); return [].concat(aud.slice(0, 1), brand ? [brand] : [], [core], keys, feat, aud.slice(1)).join(""); },
+            function () { reg(feat); return [].concat(brand ? [brand] : [], [core], feat, aud, keys).join(""); },
+            function () { reg(keys.concat(feat)); return [].concat(keys.slice(0, 1), brand ? [brand] : [], aud, [core], feat, keys.slice(1)).join(""); },
+            function () { reg(aud.concat(feat)); return [].concat(brand ? [brand] : [], aud, feat.slice(0, 1), [core], feat.slice(1), keys).join(""); }
+          ];
+          var text = patterns[Math.floor(Math.random() * patterns.length)]();
+          reg([core]); if (brand) reg([brand]);
+
+          if (ctx.style === "dense") {
+            var pool = shuffle(ctx.features.concat(ctx.keywords, ctx.audience));
+            for (var i = 0; i < pool.length; i++) {
+              var w = pool[i];
+              if (text.indexOf(w) !== -1) continue;
+              if (charLen(text) + charLen(w) > ctx.limit) continue;
+              if (charLen(text) + charLen(w) < ctx.limit - 6 || Math.random() < 0.5) {
+                text += w; reg([w]);
+              }
+              if (charLen(text) >= ctx.limit - 2) break;
+            }
+          }
+          if (charLen(text) > ctx.limit) text = Array.from(text).slice(0, ctx.limit).join("");
+          return { text: text, used: used };
+        }
+
+        function generate() {
+          errEl.textContent = "";
+          var core = coreEl.value.trim();
+          if (!core) {
+            errEl.textContent = "先填一下产品名（核心词），比如「运动鞋」，再点生成。";
+            coreEl.focus();
+            return;
+          }
+          var features = Array.from(state.selected);
+          var keywords = splitWords(extraEl.value);
+          var audience = splitWords(audienceEl.value);
+          if (features.length + keywords.length < 3) {
+            errEl.textContent = "卖点词和补充关键词加起来至少选/填 3 个，标题才够丰富。再多点几个卖点词试试。";
+            return;
+          }
+          var ctx = {
+            brand: brandEl.value.trim(),
+            core: core,
+            features: features,
+            keywords: keywords,
+            audience: audience,
+            limit: parseInt(platformEl.value, 10),
+            style: state.style
+          };
+          var seen = {}, out = [], attempts = 0;
+          while (out.length < state.count && attempts < state.count * 60) {
+            attempts++;
+            var t = buildOne(ctx);
+            if (charLen(t.text) < 8) continue;
+            if (seen[t.text]) continue;
+            seen[t.text] = 1;
+            out.push(t);
+          }
+          state.titles = out;
+          renderResults(features.concat(keywords));
+        }
+
+        /* ---------- 结果渲染 ---------- */
+        function highlight(text, used) {
+          var html = esc(text);
+          var words = used.slice().sort(function (a, b) { return charLen(b) - charLen(a); });
+          words.forEach(function (w) {
+            if (!w) return;
+            var ew = esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            html = html.replace(new RegExp(ew, "g"), "<mark>" + esc(w) + "</mark>");
+          });
+          return html;
+        }
+
+        function renderResults(allWords) {
+          listEl.innerHTML = "";
+          var has = state.titles.length > 0;
+          emptyEl.style.display = has ? "none" : "block";
+          $("copyAllBtn").disabled = !has;
+          $("downloadBtn").disabled = !has;
+          $("reshuffleBtn").disabled = !has;
+          resCountEl.textContent = has ? "共 " + state.titles.length + " 条" : "";
+
+          if (has && allWords.length) {
+            var counts = {};
+            allWords.forEach(function (w) { counts[w] = 0; });
+            state.titles.forEach(function (t) {
+              allWords.forEach(function (w) { if (t.text.indexOf(w) !== -1) counts[w]++; });
+            });
+            var usedWords = allWords.filter(function (w) { return counts[w] > 0; });
+            var missed = allWords.filter(function (w) { return counts[w] === 0; });
+            var totalHits = 0;
+            state.titles.forEach(function (t) { totalHits += t.used.length; });
+            var avg = (totalHits / state.titles.length).toFixed(1);
+            var html = "平均每条含 <b>" + avg + "</b> 个关键词 · 用上了 <b>" + usedWords.length + "/" + allWords.length + "</b> 个词";
+            if (missed.length) html += " · 没排进去的：<span class=\"miss\">" + esc(missed.join("、")) + "</span>（点「换一批」可能排上）";
+            coverageEl.innerHTML = html;
+          } else {
+            coverageEl.innerHTML = "";
+          }
+
+          state.titles.forEach(function (t, i) {
+            var li = document.createElement("li");
+            var len = charLen(t.text);
+            var limit = parseInt(platformEl.value, 10);
+            var lenHtml = limit >= 999 ? len + " 字" :
+              (len > limit ? "<span class=\"over\">" + len + " 字 · 超了</span>" : len + " / " + limit + " 字");
+            li.innerHTML =
+              "<div class=\"idx\">" + (i + 1) + "</div>" +
+              "<div><div class=\"ttl\">" + highlight(t.text, t.used) + "</div>" +
+              "<div class=\"meta\">" + lenHtml + " · 含关键词 " + t.used.length + " 个</div></div>";
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "copy-btn";
+            btn.textContent = "复制";
+            btn.addEventListener("click", function () { copyText(t.text, btn); });
+            li.appendChild(btn);
+            listEl.appendChild(li);
+          });
+        }
+
+        /* ---------- 复制 / 下载 ---------- */
+        function copyText(text, btn) {
+          function done() {
+            if (btn) {
+              var old = btn.textContent;
+              btn.textContent = "已复制";
+              btn.classList.add("done");
+              setTimeout(function () { btn.textContent = old; btn.classList.remove("done"); }, 1500);
+            }
+            showToast("已复制，去粘贴上架吧");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+          } else { fallbackCopy(text); done(); }
+        }
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) { /* 忽略 */ }
+          document.body.removeChild(ta);
+        }
+
+        $("copyAllBtn").addEventListener("click", function () {
+          if (!state.titles.length) return;
+          copyText(state.titles.map(function (t) { return t.text; }).join("\n"), null);
+        });
+        $("reshuffleBtn").addEventListener("click", generate);
+        $("genBtn").addEventListener("click", generate);
+        $("downloadBtn").addEventListener("click", function () {
+          if (!state.titles.length) return;
+          var blob = new Blob([state.titles.map(function (t) { return t.text; }).join("\r\n")], { type: "text/plain;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = (coreEl.value.trim() || "商品") + "-标题.txt";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          showToast("已下载 TXT 文件");
+        });
+
+        /* ================================================================
+           Pollinations 登录（朋友用自己的账号和额度）
+           - App Key 只是公开标识，不能直接调接口；
+           - 主流程：设备码登录（不用跳走本页，授权页在新标签打开）；
+           - 备用：OAuth 跳转登录（PKCE），回调回到本页；
+           - 拿到的用户 key 只存 sessionStorage，关掉标签就没了。
+           ================================================================ */
+        var APP_KEY = "pk_uCHHyaTEtAWMPDRw";
+        var ENTER = "https://enter.pollinations.ai";
+        var GEN = "https://gen.pollinations.ai";
+        var SS_KEY = "ptt4_api_key", SS_EXP = "ptt4_api_exp";
+
+        var apiKey = null;
+        var profile = null;   // { githubUsername, image, name }
+        var balance = null;   // 本次授权 key 还能花的额度（美元）
+
+        function saveKey(k, expiresInSec) {
+          apiKey = k;
+          try {
+            sessionStorage.setItem(SS_KEY, k);
+            if (expiresInSec) sessionStorage.setItem(SS_EXP, String(Date.now() + expiresInSec * 1000));
+            else sessionStorage.removeItem(SS_EXP);
+          } catch (e) { /* 隐私模式下存不了，就只留在内存里 */ }
+        }
+        function loadKey() {
+          try {
+            var k = sessionStorage.getItem(SS_KEY);
+            if (!k) return null;
+            var exp = parseInt(sessionStorage.getItem(SS_EXP) || "0", 10);
+            if (exp && Date.now() > exp) { clearKey(); return null; }
+            return k;
+          } catch (e) { return null; }
+        }
+        function clearKey() {
+          apiKey = null; profile = null; balance = null;
+          try { sessionStorage.removeItem(SS_KEY); sessionStorage.removeItem(SS_EXP); } catch (e) { /* 忽略 */ }
+        }
+
+        var accountBar = $("accountBar");
+        function renderAccount(msg) {
+          accountBar.innerHTML = "";
+          if (!apiKey) {
+            var txt = document.createElement("div");
+            txt.className = "acct-text";
+            txt.innerHTML = "<b>还没登录。</b>登录你的 Pollinations 账号后可以传图认鞋，花的是你自己账号的免费额度；不登录也能手动选词生成标题。";
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "acct-btn";
+            btn.textContent = "登录 Pollinations";
+            btn.addEventListener("click", openLogin);
+            accountBar.appendChild(txt);
+            accountBar.appendChild(btn);
+          } else {
+            var who = document.createElement("div");
+            who.className = "acct-who";
+            var av = document.createElement("div");
+            av.className = "acct-avatar";
+            if (profile && profile.image) {
+              var img = document.createElement("img");
+              img.src = profile.image;
+              img.alt = "";
+              av.appendChild(img);
+            } else {
+              av.textContent = ((profile && (profile.name || profile.githubUsername)) || "P").charAt(0).toUpperCase();
+            }
+            var meta = document.createElement("div");
+            var name = (profile && (profile.name || profile.githubUsername)) || "Pollinations 账号";
+            var balHtml = balance === null ? "额度读取中…" :
+              "这次授权还能花 <b>$" + balance.toFixed(2) + "</b>（认一次图约 $0.0004）";
+            meta.innerHTML = "<div class=\"acct-name\">" + esc(name) + "</div><div class=\"acct-bal\">" + balHtml + "</div>";
+            who.appendChild(av);
+            who.appendChild(meta);
+            var out = document.createElement("button");
+            out.type = "button";
+            out.className = "acct-btn ghost";
+            out.textContent = "退出";
+            out.addEventListener("click", function () {
+              clearKey();
+              renderAccount();
+              setRecogNote("已退出登录。再认图要重新登录。", false);
+              showToast("已退出登录");
+            });
+            accountBar.appendChild(who);
+            accountBar.appendChild(out);
+          }
+          var help = document.createElement("details");
+          help.className = "acct-help";
+          help.innerHTML = "<summary>登录遇到问题？</summary>" +
+            "默认的设备码登录：在授权页登录并点同意就行，不用管本页地址。如果改用「跳转登录」时页面提示 redirect 地址不对，是这个工具的 App 还没登记当前页面地址，需要工具作者在 Pollinations 后台把本页链接加进 App 的 Redirect 里，设备码登录不受这个影响。";
+          accountBar.appendChild(help);
+          if (msg) {
+            var m = document.createElement("div");
+            m.className = "acct-text";
+            m.style.color = "var(--warn)";
+            m.textContent = msg;
+            accountBar.appendChild(m);
+          }
+        }
+
+        function refreshAccount() {
+          if (!apiKey) { renderAccount(); return; }
+          renderAccount();
+          fetch(GEN + "/account/profile", { headers: { "Authorization": "Bearer " + apiKey } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (p) { if (p) { profile = p; renderAccount(); } })
+            .catch(function () { /* 读不到就不显示头像名字 */ });
+          fetch(GEN + "/account/balance", { headers: { "Authorization": "Bearer " + apiKey } })
+            .then(function (r) {
+              if (r.status === 401) { clearKey(); renderAccount("登录过期了，重新登录后再认图。"); return null; }
+              return r.ok ? r.json() : null;
+            })
+            .then(function (b) { if (b && typeof b.balance === "number") { balance = b.balance; renderAccount(); } })
+            .catch(function () { /* 读不到额度不影响认图 */ });
+        }
+
+        /* ---------- 设备码登录 ---------- */
+        var loginModal = $("loginModal"), deviceLink = $("deviceLink"),
+            userCodeBox = $("userCodeBox"), userCodeText = $("userCodeText"),
+            deviceStatus = $("deviceStatus"), pkceBtn = $("pkceFallbackBtn");
+        var devicePollTimer = null, deviceDeadline = 0;
+
+        function stopDevicePoll() {
+          if (devicePollTimer) { clearTimeout(devicePollTimer); devicePollTimer = null; }
+        }
+        function closeLogin() {
+          stopDevicePoll();
+          loginModal.hidden = true;
+        }
+        function setDeviceStatus(text, warn) {
+          deviceStatus.textContent = text;
+          deviceStatus.className = "modal-status" + (warn ? " warn" : "");
+        }
+
+        function openLogin() {
+          loginModal.hidden = false;
+          deviceLink.hidden = true;
+          userCodeBox.hidden = true;
+          pkceBtn.hidden = true;
+          setDeviceStatus("正在准备授权…", false);
+          stopDevicePoll();
+          fetch(ENTER + "/api/device/code", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ client_id: APP_KEY })
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+            .then(function (res) {
+              if (loginModal.hidden) return;
+              if (!res.ok || !res.d.device_code) throw new Error("bad");
+              var d = res.d;
+              deviceLink.href = d.verification_uri_complete || d.verification_uri;
+              deviceLink.hidden = false;
+              if (d.user_code) { userCodeText.textContent = d.user_code; userCodeBox.hidden = false; }
+              setDeviceStatus("在打开的页面里登录并点同意，这个框会自动关掉，别关它。", false);
+              deviceDeadline = Date.now() + (d.expires_in || 1800) * 1000;
+              pollDevice(d.device_code, Math.max(2, d.interval || 5) * 1000);
+            })
+            .catch(function () {
+              if (loginModal.hidden) return;
+              setDeviceStatus("设备码登录没连上（网络或服务问题）。可以再点一次登录重试，或者改用跳转登录。", true);
+              pkceBtn.hidden = false;
+            });
+        }
+
+        function pollDevice(deviceCode, intervalMs) {
+          stopDevicePoll();
+          devicePollTimer = setTimeout(function () {
+            if (loginModal.hidden) return;
+            if (Date.now() > deviceDeadline) {
+              setDeviceStatus("等太久，授权码过期了。关掉这个框重新登录一次。", true);
+              return;
+            }
+            fetch(ENTER + "/api/device/token", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ device_code: deviceCode })
+            })
+              .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+              .then(function (res) {
+                if (loginModal.hidden) return;
+                var d = res.d || {};
+                if (res.ok && d.access_token) {
+                  saveKey(d.access_token, d.expires_in);
+                  closeLogin();
+                  showToast("登录成功，可以传图认鞋了");
+                  setRecogNote("已登录。选好照片点「开始认图」，认图花你自己账号的额度。", false);
+                  refreshAccount();
+                  return;
+                }
+                if (d.error === "authorization_pending") { pollDevice(deviceCode, intervalMs); return; }
+                if (d.error === "slow_down") { pollDevice(deviceCode, intervalMs + 3000); return; }
+                if (d.error === "expired_token") { setDeviceStatus("授权码过期了，关掉这个框重新登录一次。", true); return; }
+                if (d.error === "access_denied") { setDeviceStatus("你在授权页拒绝了。想用的话重新登录并点同意。", true); return; }
+                pollDevice(deviceCode, intervalMs); // 其他情况先继续等，截止时间会兜底
+              })
+              .catch(function () { if (!loginModal.hidden) pollDevice(deviceCode, intervalMs + 2000); });
+          }, intervalMs);
+        }
+
+        $("deviceCancelBtn").addEventListener("click", closeLogin);
+        loginModal.addEventListener("click", function (e) { if (e.target === loginModal) closeLogin(); });
+
+        /* ---------- 备用：OAuth 跳转登录（PKCE） ---------- */
+        function randomStr(len) {
+          var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+          var arr = new Uint8Array(len);
+          crypto.getRandomValues(arr);
+          var s = "";
+          for (var i = 0; i < len; i++) s += chars[arr[i] % chars.length];
+          return s;
+        }
+        function b64url(bytes) {
+          var s = "";
+          bytes.forEach(function (b) { s += String.fromCharCode(b); });
+          return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+        function pageUrl() { return location.origin + location.pathname; }
+
+        pkceBtn.addEventListener("click", function () {
+          var verifier = randomStr(64), st = randomStr(16);
+          try {
+            sessionStorage.setItem("ptt4_pkce_verifier", verifier);
+            sessionStorage.setItem("ptt4_pkce_state", st);
+          } catch (e) { /* 存不了就无法校验，仍然尝试 */ }
+          crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function (buf) {
+            var params = new URLSearchParams({
+              response_type: "code",
+              client_id: APP_KEY,
+              redirect_uri: pageUrl(),
+              scope: "profile usage",
+              models: "text",
+              expiry: "7",
+              budget: "5",
+              state: st,
+              code_challenge: b64url(new Uint8Array(buf)),
+              code_challenge_method: "S256"
+            });
+            location.assign(ENTER + "/authorize?" + params.toString());
+          });
+        });
+
+        function handleAuthReturn() {
+          // 旧版 fragment 流程：#api_key=sk_...
+          if (location.hash && location.hash.indexOf("api_key=") !== -1) {
+            var h = new URLSearchParams(location.hash.slice(1));
+            var fk = h.get("api_key");
+            if (fk) {
+              saveKey(fk, 7 * 86400);
+              history.replaceState(null, "", location.pathname + location.search);
+              return Promise.resolve(true);
+            }
+          }
+          var q = new URLSearchParams(location.search);
+          var err = q.get("error");
+          var code = q.get("code");
+          if (err) {
+            history.replaceState(null, "", location.pathname);
+            renderAccount("登录没成功（" + err + "）。再试一次，或者用设备码登录。");
+            return Promise.resolve(false);
+          }
+          if (!code) return Promise.resolve(false);
+          var verifier = null, st = null;
+          try {
+            verifier = sessionStorage.getItem("ptt4_pkce_verifier");
+            st = sessionStorage.getItem("ptt4_pkce_state");
+            sessionStorage.removeItem("ptt4_pkce_verifier");
+            sessionStorage.removeItem("ptt4_pkce_state");
+          } catch (e) { /* 忽略 */ }
+          history.replaceState(null, "", location.pathname);
+          if (!verifier || (st && q.get("state") !== st)) {
+            renderAccount("登录校验没通过，请重新登录一次。");
+            return Promise.resolve(false);
+          }
+          return fetch(ENTER + "/api/oauth/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              grant_type: "authorization_code",
+              code: code,
+              client_id: APP_KEY,
+              redirect_uri: pageUrl(),
+              code_verifier: verifier
+            })
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.access_token) {
+                saveKey(d.access_token, d.expires_in);
+                showToast("登录成功，可以传图认鞋了");
+                return true;
+              }
+              renderAccount("登录没成功，换取凭证失败。再试一次，或者用设备码登录。");
+              return false;
+            })
+            .catch(function () {
+              renderAccount("登录没成功，网络问题。再试一次。");
+              return false;
+            });
+        }
+
+        /* ================================================================
+           传图认鞋
+           ================================================================ */
+        var dropZone = $("dropZone"), fileInput = $("fileInput"),
+            previewImg = $("previewImg"), dropText = $("dropText"),
+            recogBtn = $("recogBtn"), recogNote = $("recogNote"),
+            verdictEl = $("verdict");
+        var pendingImage = null; // { dataUrl }
+        var recogBusy = false;
+
+        function setRecogNote(text, warn) {
+          recogNote.textContent = text;
+          recogNote.className = "recog-note" + (warn ? " warn" : "");
+        }
+
+        function prepareImage(file) {
+          if (!file || !/^image\//.test(file.type)) {
+            setRecogNote("这个不是图片文件，换一张鞋的照片试试。", true);
+            return;
+          }
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            var maxSide = 1024;
+            var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            var ctx2d = canvas.getContext("2d");
+            ctx2d.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            pendingImage = { dataUrl: dataUrl };
+            previewImg.src = dataUrl;
+            previewImg.hidden = false;
+            dropText.innerHTML = "已选好照片，点下面「开始认图」<br /><span class=\"sub\">想换一张就再点这里</span>";
+            verdictEl.hidden = true;
+            setRecogNote(apiKey ? "照片准备好了，点「开始认图」。" : "照片准备好了。先登录你的 Pollinations 账号，登录后点「开始认图」。", false);
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            setRecogNote("这张图读不出来，换一张试试。", true);
+          };
+          img.src = url;
+        }
+
+        dropZone.addEventListener("click", function () { fileInput.click(); });
+        dropZone.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+        });
+        fileInput.addEventListener("change", function () {
+          if (fileInput.files && fileInput.files[0]) prepareImage(fileInput.files[0]);
+          fileInput.value = "";
+        });
+        ["dragenter", "dragover"].forEach(function (ev) {
+          dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.add("dragging"); });
+        });
+        ["dragleave", "drop"].forEach(function (ev) {
+          dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.remove("dragging"); });
+        });
+        dropZone.addEventListener("drop", function (e) {
+          var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) prepareImage(f);
+        });
+        document.addEventListener("paste", function (e) {
+          var items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (var i = 0; i < items.length; i++) {
+            if (/^image\//.test(items[i].type)) {
+              var f = items[i].getAsFile();
+              if (f) { prepareImage(f); showToast("已粘贴照片"); }
+              break;
+            }
+          }
+        });
+
+        function parseModelReply(content) {
+          var text = String(content || "").trim();
+          var fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+          if (fence && fence[1]) text = fence[1].trim();
+          if (text.charAt(0) !== "{") {
+            var start = text.indexOf("{"), end = text.lastIndexOf("}");
+            if (start >= 0 && end > start) text = text.slice(start, end + 1);
+          }
+          var parsed = JSON.parse(text);
+          var hotSet = new Set(HOT_WORDS);
+          var matched = [];
+          if (Array.isArray(parsed.matched)) {
+            for (var i = 0; i < parsed.matched.length; i++) {
+              var w = parsed.matched[i];
+              if (typeof w !== "string") continue;
+              w = w.trim();
+              if (hotSet.has(w) && matched.indexOf(w) === -1) matched.push(w);
+              if (matched.length >= 24) break;
+            }
+          }
+          var features = [];
+          if (Array.isArray(parsed.features)) {
+            for (var j = 0; j < parsed.features.length; j++) {
+              var f = parsed.features[j];
+              if (typeof f === "string" && f.trim()) features.push(f.trim());
+              if (features.length >= 6) break;
+            }
+          }
+          return {
+            core: typeof parsed.core === "string" ? parsed.core.trim() : "",
+            matched: matched,
+            features: features
+          };
+        }
+
+        function recognize() {
+          if (recogBusy) return;
+          if (!apiKey) {
+            setRecogNote("先登录你的 Pollinations 账号，登录后就能认图（花你自己账号的额度）。", true);
+            openLogin();
+            return;
+          }
+          if (!pendingImage) {
+            setRecogNote("先选一张鞋的照片，再点认图。", true);
+            dropZone.focus();
+            return;
+          }
+          recogBusy = true;
+          recogBtn.disabled = true;
+          recogBtn.textContent = "正在认图…";
+          verdictEl.hidden = true;
+          setRecogNote("正在看这张图，大概几秒…", false);
+
+          var prompt =
+            "你是一个电商选品助手。下面是一张鞋子商品图和一个抖音热搜词列表。\n" +
+            "请看图判断：这是什么鞋（品类、款式、颜色、材质、特点、适合人群和季节），" +
+            "然后从热搜词列表里挑出和这双鞋真正对口的词（只能从列表里原样选，不要改字、不要自造词），最多选 20 个。\n" +
+            "只输出 JSON，不要任何解释，格式：{\"core\":\"建议的产品名核心词\",\"matched\":[\"词1\",\"词2\"],\"features\":[\"特点1\",\"特点2\"]}\n" +
+            "热搜词列表：" + HOT_WORDS.join("、");
+
+          var ctrl = ("AbortController" in window) ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 90000) : null;
+
+          fetch(GEN + "/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + apiKey
+            },
+            signal: ctrl ? ctrl.signal : undefined,
+            body: JSON.stringify({
+              model: "openai",
+              messages: [{
+                role: "user",
+                content: [
+                  { type: "text", text: prompt },
+                  { type: "image_url", image_url: { url: pendingImage.dataUrl } }
+                ]
+              }],
+              max_tokens: 1200
+            })
+          })
+            .then(function (r) {
+              return r.json().then(function (d) { return { status: r.status, d: d }; });
+            })
+            .then(function (res) {
+              if (timer) clearTimeout(timer);
+              if (res.status === 401) {
+                clearKey();
+                renderAccount();
+                throw new Error("登录过期或已被撤销，重新登录后再认图。");
+              }
+              if (res.status === 402) {
+                throw new Error("你的 Pollinations 额度不够了。去 enter.pollinations.ai 做任务领免费额度，或者充值后再试。");
+              }
+              if (res.status !== 200) {
+                var msg = res.d && res.d.error && res.d.error.message ? String(res.d.error.message) : "";
+                if (/balance|insufficient|budget/i.test(msg)) {
+                  throw new Error("你的 Pollinations 额度不够了。去 enter.pollinations.ai 做任务领免费额度，或者充值后再试。");
+                }
+                throw new Error("识别服务正忙，请稍后再试一次。");
+              }
+              var content = res.d && res.d.choices && res.d.choices[0] && res.d.choices[0].message
+                ? res.d.choices[0].message.content : "";
+              var out;
+              try { out = parseModelReply(content); }
+              catch (e) { throw new Error("这张图没认出来，换一张清楚一点的鞋图再试。"); }
+              applyRecognition(out);
+              refreshAccount();
+            })
+            .catch(function (e) {
+              if (timer) clearTimeout(timer);
+              if (e && e.name === "AbortError") {
+                setRecogNote("认图超时了，网络可能比较慢，再点一次试试。", true);
+              } else if (e instanceof Error && e.message) {
+                setRecogNote(e.message, true);
+              } else {
+                setRecogNote("识别服务暂时连不上，请稍后再试；也可以先手动点选卖点词生成标题。", true);
+              }
+            })
+            .then(function () {
+              recogBusy = false;
+              recogBtn.disabled = false;
+              recogBtn.textContent = "开始认图";
+            });
+        }
+
+        function applyRecognition(out) {
+          applyPreset("hot");
+          if (out.matched.length > 0) {
+            state.selected = new Set(out.matched);
+            renderChips();
+          }
+          if (out.core && (coreEl.value.trim() === "" || coreEl.value.trim() === "运动鞋")) {
+            coreEl.value = out.core;
+          }
+          var html = "<span class=\"v-title\">认出来了</span>";
+          if (out.core) html += "：像「<b>" + esc(out.core) + "</b>」";
+          if (out.features.length) html += "<div class=\"v-feats\">特点：" + esc(out.features.join("、")) + "</div>";
+          if (out.matched.length) {
+            html += "<div>已在下面的「抖音热搜」词库里勾上 " + out.matched.length + " 个对口的词，勾错的点一下就能取消，也可以自己再补。选好后点「生成标题」。</div>";
+          } else {
+            html += "<div>热搜词库里没找到特别对口的词，可以在下面手动点选卖点词再生成标题。</div>";
+          }
+          verdictEl.innerHTML = html;
+          verdictEl.hidden = false;
+          setRecogNote("认图完成。", false);
+          showToast("认图完成，已勾好对口的词");
+        }
+
+        recogBtn.addEventListener("click", recognize);
+
+        /* ---------- 热搜词：优先用同目录 hot-terms-197.json 里的词 ----------
+           页面打开时去读同目录的 hot-terms-197.json：读到一份词列表就用它替换
+           内置的 197 条（词库按钮、认图匹配都跟着换）；读不到（本地文件打开、
+           网络问题、文件内容不对）就继续用内置词，不影响使用。
+           以后更新热搜词只改这个 JSON 文件，不用重发网页。 */
+        function loadHotTerms() {
+          fetch("hot-terms-197.json", { cache: "no-store" })
+            .then(function (r) {
+              if (!r.ok) throw new Error("http " + r.status);
+              return r.json();
+            })
+            .then(function (data) {
+              var list = null;
+              if (Array.isArray(data)) list = data;
+              else if (data && Array.isArray(data.words)) list = data.words;
+              if (!list) return;
+              var words = [], seen = {};
+              list.forEach(function (w) {
+                if (typeof w !== "string") return;
+                w = w.trim();
+                if (w && !seen[w]) { seen[w] = 1; words.push(w); }
+              });
+              if (!words.length) return;
+              PRESETS.hot.words = words;
+              HOT_WORDS = words;
+              var pre = (PRESETS.hot.pre || []).filter(function (w) { return seen[w]; });
+              PRESETS.hot.pre = pre.length ? pre : words.slice(0, 12);
+              if (state.preset === "hot") {
+                var kept = new Set();
+                state.selected.forEach(function (w) { if (seen[w]) kept.add(w); });
+                if (!kept.size) PRESETS.hot.pre.forEach(function (w) { kept.add(w); });
+                state.selected = kept;
+                renderChips();
+              }
+            })
+            .catch(function () { /* 读不到就用内置的 197 条，不影响使用 */ });
+        }
+
+        /* ---------- 初始化 ---------- */
+        applyPreset("hot");
+        loadHotTerms();
+        coreEl.value = "运动鞋";
+        apiKey = loadKey();
+        handleAuthReturn().then(function () {
+          if (!apiKey) apiKey = loadKey();
+          refreshAccount();
+        });
+      })();
+    </script>
+  </body>
+</html>
